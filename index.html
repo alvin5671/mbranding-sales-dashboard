@@ -141,8 +141,7 @@
     .kpis { display: grid; grid-template-columns: 1fr; gap: 10px; }
     @media (min-width: 640px) { .kpis { grid-template-columns: repeat(3, 1fr); } }
     .kpis.splits { grid-template-columns: 1fr 1fr; }
-    @media (min-width: 720px) { .kpis.splits { grid-template-columns: repeat(3, 1fr); } }
-    @media (min-width: 1100px) { .kpis.splits { grid-template-columns: repeat(6, 1fr); } }
+    @media (min-width: 720px) { .kpis.splits { grid-template-columns: repeat(4, 1fr); } }
     .kpis.splits .kpi-val { font-size: 20px; }
     .card {
       background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius);
@@ -199,6 +198,15 @@
     .tag-red {
       color: var(--red); border: 1px solid var(--red); border-radius: 999px; padding: 0 6px; font-size: 11px;
     }
+    .tag-split {
+      color: var(--ink); border: 1px solid var(--ink); border-radius: 999px; padding: 0 6px; font-size: 11px;
+      font-weight: 600; white-space: nowrap;
+    }
+    .split-note { margin-top: 4px; font-size: 12px; color: var(--muted); line-height: 1.5; }
+    .split-note b { color: var(--ink); font-weight: 600; }
+    table.desktop tr.has-split td { border-bottom: 0; }
+    table.desktop tr.split-row td { padding-top: 0; padding-bottom: 10px; white-space: normal; }
+    table.desktop tr.split-row .split-note { margin-top: 0; }
     .empty { font-size: 13px; color: var(--muted); padding: 16px; text-align: center; }
 
     .top-item { display: flex; align-items: center; gap: 12px; }
@@ -354,7 +362,7 @@
       <p id="empty-allowlist" class="empty-allowlist hidden">此邮箱不在登录白名单中，看不到销售记录。请联系管理员把邮箱写入 sales.allowed_users（当前占位为 staff@example.com，待 CEO 提供真实邮箱）。</p>
       <section class="kpis" id="kpis"></section>
       <section class="section" id="splits">
-        <div class="section-title">分成汇总<em>按已收金额计算 · 销售 20%，剩余 80% 再分公司 30%、制作 70%</em></div>
+        <div class="section-title">分成汇总<em>按已收金额计算 · 销售 20%，剩余 80% 再分公司 30%、制作 70% · 标「特殊分成」的记录按其自定义比例；外部提成不计入销售提成</em></div>
         <div class="kpis splits" id="split-kpis"></div>
       </section>
 
@@ -530,7 +538,12 @@ function withSplits(r) {
     unpaid_rm: Number(r.unpaid_rm),
     commission_rm: has ? Number(r.commission_rm) : computed.commission_rm,
     company_rm: has ? Number(r.company_rm) : computed.company_rm,
-    production_rm: has ? Number(r.production_rm) : computed.production_rm
+    production_rm: has ? Number(r.production_rm) : computed.production_rm,
+    commission_pct_override: r.commission_pct_override == null ? null : Number(r.commission_pct_override),
+    company_pct_override: r.company_pct_override == null ? null : Number(r.company_pct_override),
+    production_pct_override: r.production_pct_override == null ? null : Number(r.production_pct_override),
+    commission_payee: r.commission_payee || null,
+    split_note: r.split_note || null
   };
 }
 function rm(n) {
@@ -648,11 +661,24 @@ function arcPath(cx, cy, r, start, end) {
   return `M ${cx} ${cy} L ${x1} ${y1} A ${r} ${r} 0 ${large} 1 ${x2} ${y2} Z`;
 }
 
+function isSpecialSplit(r) { return r.commission_pct_override != null; }
+function isExternalCommission(r) { return !!r.commission_payee; }
+function pctText(v) { return (Math.round(Number(v) * 10000) / 100) + "%"; }
+function splitNoteHtml(r) {
+  if (!isSpecialSplit(r)) return "";
+  const parts = `${pctText(r.commission_pct_override)} / ${pctText(r.company_pct_override)} / ${pctText(r.production_pct_override)}`;
+  const who = r.commission_payee ? `提成给 ${esc(r.commission_payee)}（外部）` : "提成给销售";
+  return `<div class="split-note"><b>特殊分成</b> ${parts}（提成 / 公司 / 制作）· ${who}${r.split_note ? " · " + esc(r.split_note) : ""}</div>`;
+}
+
 function renderSplitKpis(rows) {
+  // 公司资金、制作分成：全部记录都计入。
+  // 各销售提成：不含「提成给外部人员」的记录；这些金额单独汇总到「外部提成」。
   const items = [
     ["公司资金", sum(rows, "company_rm")],
     ["制作分成", sum(rows, "production_rm")],
-    ...OWNERS.map((name) => [name + " 提成", sum(rows.filter((r) => r.owner_name === name), "commission_rm")])
+    ...OWNERS.map((name) => [name + " 提成", sum(rows.filter((r) => r.owner_name === name && !isExternalCommission(r)), "commission_rm")]),
+    ["外部提成", sum(rows.filter(isExternalCommission), "commission_rm")]
   ];
   document.getElementById("split-kpis").innerHTML = items.map(([label, val]) =>
     `<article class="card"><div class="kpi-label">${esc(label)}</div><div class="kpi-val">${rm(val)}</div></article>`
@@ -758,19 +784,20 @@ function renderRecords(rows) {
     <article class="rec-item">
       <div class="item-top"><b>${esc(r.customer_name)}</b><span class="rm">${rm(r.amount_rm)}</span></div>
       <div class="item-meta">
-        <span>${r.sale_date}</span><span>${r.category}</span><span>${r.payment_status}</span>
+        <span>${r.sale_date}</span><span>${r.category}</span><span>${r.payment_status}</span>${isSpecialSplit(r) ? `<span class="tag-split">特殊分成</span>` : ""}
         <span>已收 ${rm(r.paid_rm)}</span><span>未收 ${rm(r.unpaid_rm)}</span>
         <span>提成 ${rm(r.commission_rm)}</span><span>公司 ${rm(r.company_rm)}</span><span>制作 ${rm(r.production_rm)}</span>
         <span>销售 ${esc(r.owner_name)}</span>
         <span>记录人 ${esc(r.recorded_by)}</span>
       </div>
       <div class="item-meta">${esc(r.project_content)}</div>
+      ${splitNoteHtml(r)}
     </article>`).join("") || `<p class="empty">没有匹配的记录</p>`;
 
   document.getElementById("rec-table").innerHTML = rows.map((r) => `
-    <tr>
+    <tr${isSpecialSplit(r) ? ` class="has-split"` : ""}>
       <td>${r.sale_date}</td>
-      <td>${esc(r.customer_name)}</td>
+      <td>${esc(r.customer_name)}${isSpecialSplit(r) ? ` <span class="tag-split">特殊分成</span>` : ""}</td>
       <td>${r.category}</td>
       <td>${esc(r.project_content)}</td>
       <td class="rm">${rm(r.amount_rm)}</td>
@@ -782,7 +809,7 @@ function renderRecords(rows) {
       <td>${r.payment_status}</td>
       <td>${esc(r.owner_name)}</td>
       <td>${esc(r.recorded_by)}</td>
-    </tr>`).join("") || `<tr><td colspan="13" class="empty">没有匹配的记录</td></tr>`;
+    </tr>${isSpecialSplit(r) ? `<tr class="split-row"><td colspan="13">${splitNoteHtml(r)}</td></tr>` : ""}`).join("") || `<tr><td colspan="13" class="empty">没有匹配的记录</td></tr>`;
 }
 
 function renderAll() {
@@ -1117,7 +1144,7 @@ async function loadRecords() {
   }
   setCanWrite(me.can_write === true);
   const { data, error } = await supabase.schema("sales").from("records")
-    .select("id,sale_date,customer_name,contact,category,project_content,amount_rm,paid_rm,unpaid_rm,commission_rm,company_rm,production_rm,payment_status,payment_method,owner_name,recorded_by,notes")
+    .select("id,sale_date,customer_name,contact,category,project_content,amount_rm,paid_rm,unpaid_rm,commission_rm,company_rm,production_rm,commission_pct_override,company_pct_override,production_pct_override,commission_payee,split_note,payment_status,payment_method,owner_name,recorded_by,notes")
     .is("deleted_at", null)
     .order("sale_date", { ascending: false });
   if (error) { toast("读取销售记录失败"); return; }
