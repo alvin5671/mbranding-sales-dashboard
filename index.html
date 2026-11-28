@@ -650,7 +650,7 @@ function arcPath(cx, cy, r, start, end) {
 
 function renderSplitKpis(rows) {
   const items = [
-    ["公司分成", sum(rows, "company_rm")],
+    ["公司资金", sum(rows, "company_rm")],
     ["制作分成", sum(rows, "production_rm")],
     ...OWNERS.map((name) => [name + " 提成", sum(rows.filter((r) => r.owner_name === name), "commission_rm")])
   ];
