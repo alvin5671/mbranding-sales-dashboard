@@ -249,12 +249,10 @@
     <div class="login-brand">
       <div class="login-mark">M</div>
       <h1>销售看板</h1>
-      <p>请用已加入白名单的工作邮箱登录。登录后只能查看，不能在网页上改数据。写入由 CEO 通过 Sales Bot 完成。</p>
+      <p>请输入看板密码登录。登录后只能查看，不能在网页上改数据。</p>
     </div>
     <form class="login-form" id="login-form">
-      <label class="field">工作邮箱
-        <input type="email" id="login-email" name="email" placeholder="name@example.com" required autocomplete="username" />
-      </label>
+      <input type="email" id="login-email" name="username" value="alvin5671@gmail.com" autocomplete="username" class="hidden" tabindex="-1" aria-hidden="true" />
       <label class="field">密码
         <input type="password" id="login-password" name="password" required autocomplete="current-password" />
       </label>
@@ -264,10 +262,7 @@
     </form>
     <form class="login-form hidden" id="forgot-form">
       <p class="panel-title">设置 / 忘记密码</p>
-      <p class="panel-lead">输入工作邮箱，我们会发送设置密码的邮件。公开注册已关闭，不会创建新账号。</p>
-      <label class="field">工作邮箱
-        <input type="email" id="forgot-email" name="email" placeholder="name@example.com" required autocomplete="username" />
-      </label>
+      <p class="panel-lead">重置邮件会发到 CEO 的邮箱。点下面的按钮发送后，请到该邮箱打开链接设置密码。公开注册已关闭，不会创建新账号。</p>
       <p class="auth-msg hidden" id="forgot-msg" role="alert"></p>
       <button class="btn block" type="submit">发送设置密码邮件</button>
       <button class="text-link" type="button" id="btn-back-login">返回登录</button>
@@ -285,7 +280,7 @@
       <p class="auth-msg hidden" id="setpw-msg" role="alert"></p>
       <button class="btn block" type="submit">保存新密码</button>
     </form>
-    <p class="login-note">使用工作邮箱和密码登录，公开注册已关闭。只有白名单邮箱能看到数据。若尚未设置密码，请先点击「设置 / 忘记密码」。本页只含项目 URL 与匿名/可发布密钥。金额格式 RM 1,234.00，时区 Asia/Kuala_Lumpur。网页不提供导出；CEO 通过 Sales Bot 或每周备份取得 CSV。</p>
+    <p class="login-note">请输入看板密码登录。公开注册已关闭。若尚未设置或忘记密码，请先点击「设置 / 忘记密码」。本页只含项目 URL 与匿名/可发布密钥。金额格式 RM 1,234.00，时区 Asia/Kuala_Lumpur。网页不提供导出；CEO 通过 Sales Bot 或每周备份取得 CSV。</p>
   </section>
 
   <section id="view-app" class="hidden">
@@ -389,6 +384,7 @@ const TODAY = new Date(new Date().toLocaleString("en-US", { timeZone: "Asia/Kual
 const cfg = window.MB_SALES || {};
 const configured = Boolean(cfg.supabaseUrl && cfg.supabaseAnonKey && !String(cfg.supabaseUrl).includes("YOUR_PROJECT_REF") && !String(cfg.supabaseAnonKey).includes("YOUR_PUBLISHABLE"));
 const SITE_REDIRECT = "https://alvin5671.github.io/mbranding-sales-dashboard/";
+const LOGIN_EMAIL = "alvin5671@gmail.com";
 const initialAuthParams = (() => {
   const hash = new URLSearchParams((window.location.hash || "").replace(/^#/, ""));
   const query = new URLSearchParams(window.location.search || "");
@@ -709,8 +705,7 @@ function showAuthPanel(name) {
 function fillSetpwUsername() {
   const el = document.getElementById("setpw-email");
   if (!el) return;
-  const fromLogin = (document.getElementById("login-email")?.value || document.getElementById("forgot-email")?.value || "").trim();
-  if (fromLogin && !el.value) el.value = fromLogin;
+  if (!el.value) el.value = LOGIN_EMAIL;
   if (!supabase) return;
   supabase.auth.getSession().then(({ data }) => {
     const email = data?.session?.user?.email;
@@ -730,7 +725,7 @@ function authErrorText(error) {
     return "操作过于频繁，请稍后再试。";
   }
   if (lower.includes("invalid login credentials") || lower.includes("invalid_credentials") || lower.includes("invalid email or password")) {
-    return "邮箱或密码不正确。若尚未设置密码，请先点击「设置 / 忘记密码」。";
+    return "密码不正确。若尚未设置密码，请先点击「设置 / 忘记密码」。";
   }
   if (lower.includes("email not confirmed") || lower.includes("not confirmed")) {
     return "此邮箱尚未确认。请先打开邀请或重置邮件中的链接，再设置密码。";
@@ -762,43 +757,36 @@ function inferStatus(amount, paid) {
 document.getElementById("login-form").addEventListener("submit", async (e) => {
   e.preventDefault();
   if (!supabase) { setAuthMsg("login-msg", "尚未配置项目地址与匿名密钥（见 config.js）", "err"); return; }
-  const email = document.getElementById("login-email").value.trim().toLowerCase();
   const password = document.getElementById("login-password").value;
-  if (!email || !password) {
-    setAuthMsg("login-msg", "请输入邮箱和密码。", "err");
+  if (!password) {
+    setAuthMsg("login-msg", "请输入密码。", "err");
     return;
   }
   const btn = document.querySelector("#login-form button[type=submit]");
   if (btn) btn.disabled = true;
   setAuthMsg("login-msg", "");
-  const { error } = await supabase.auth.signInWithPassword({ email, password });
+  const { error } = await supabase.auth.signInWithPassword({ email: LOGIN_EMAIL, password });
   if (btn) btn.disabled = false;
   if (error) setAuthMsg("login-msg", authErrorText(error), "err");
 });
 document.getElementById("btn-forgot").addEventListener("click", () => {
-  const email = document.getElementById("login-email").value.trim();
-  if (email) document.getElementById("forgot-email").value = email;
   showAuthPanel("forgot");
 });
 document.getElementById("btn-back-login").addEventListener("click", () => {
-  const email = document.getElementById("forgot-email").value.trim();
-  if (email) document.getElementById("login-email").value = email;
   showAuthPanel("login");
 });
 document.getElementById("forgot-form").addEventListener("submit", async (e) => {
   e.preventDefault();
   if (!supabase) { setAuthMsg("forgot-msg", "尚未配置项目地址与匿名密钥（见 config.js）", "err"); return; }
-  const email = document.getElementById("forgot-email").value.trim().toLowerCase();
-  if (!email) return;
   const btn = document.querySelector("#forgot-form button[type=submit]");
   if (btn) btn.disabled = true;
   setAuthMsg("forgot-msg", "");
-  const { error } = await supabase.auth.resetPasswordForEmail(email, {
+  const { error } = await supabase.auth.resetPasswordForEmail(LOGIN_EMAIL, {
     redirectTo: SITE_REDIRECT
   });
   if (btn) btn.disabled = false;
   if (error) setAuthMsg("forgot-msg", authErrorText(error), "err");
-  else setAuthMsg("forgot-msg", "设置密码邮件已发送，请查收邮箱并打开链接。若未收到，请检查垃圾箱，或稍后再试。", "ok");
+  else setAuthMsg("forgot-msg", "设置密码邮件已发送，请查收 CEO 的邮箱并打开链接。若未收到，请检查垃圾箱，或稍后再试。", "ok");
 });
 document.getElementById("setpw-form").addEventListener("submit", async (e) => {
   e.preventDefault();
@@ -826,7 +814,7 @@ document.getElementById("setpw-form").addEventListener("submit", async (e) => {
   }
   recovering = false;
   clearAuthHash();
-  setAuthMsg("setpw-msg", "密码已设置。以后请使用邮箱和密码登录。", "ok");
+  setAuthMsg("setpw-msg", "密码已设置。以后请使用密码登录。", "ok");
   const { data: { session } } = await supabase.auth.getSession();
   if (session) setTimeout(() => enterApp(session), 800);
   else {
