@@ -1,0 +1,734 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>M Branding 销售看板</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #efece6;
+      --paper: #faf9f6;
+      --ink: #141414;
+      --muted: #6b6a64;
+      --line: #d8d5cc;
+      --line-strong: #1a1a1a;
+      --red: #b42318;
+      --red-bg: #f8e8e6;
+      --shadow: 0 1px 0 rgba(20,20,20,.04);
+      --radius: 16px;
+      --safe-b: env(safe-area-inset-bottom, 0px);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { background: var(--bg); color: var(--ink); }
+    body {
+      font-family: "Noto Sans CJK SC", "Noto Sans SC", "Source Han Sans SC", "PingFang SC", "Microsoft YaHei", Sora, sans-serif;
+      font-feature-settings: "tnum" 1;
+      min-height: 100dvh;
+      line-height: 1.45;
+    }
+    button, input, select, textarea { font: inherit; color: inherit; }
+    button { cursor: pointer; }
+    .num, .kpi-val, .bar-val, .top-amt, .row-amt { font-family: Sora, "Noto Sans CJK SC", sans-serif; font-variant-numeric: tabular-nums; }
+
+    /* ===== LOGIN ===== */
+    #view-login { min-height: 100dvh; display: flex; flex-direction: column; padding: 28px 22px 32px; }
+    #view-login.hidden, #view-app.hidden, .hidden { display: none !important; }
+    .login-badge {
+      align-self: flex-start;
+      border: 1px solid var(--ink);
+      font-size: 11px;
+      letter-spacing: .12em;
+      padding: 4px 8px;
+      text-transform: uppercase;
+      font-family: Sora, sans-serif;
+    }
+    .login-brand { margin-top: 64px; }
+    .login-mark {
+      width: 48px; height: 48px; background: var(--ink); color: var(--paper);
+      display: grid; place-items: center; font-family: Sora, sans-serif;
+      font-weight: 700; font-size: 22px; letter-spacing: -.04em;
+    }
+    .login-brand h1 {
+      font-family: Sora, sans-serif; font-weight: 600; font-size: 34px;
+      letter-spacing: -.04em; line-height: 1.1; margin-top: 22px;
+    }
+    .login-brand p { color: var(--muted); margin-top: 10px; font-size: 14px; max-width: 22em; }
+    .login-form { margin-top: 40px; display: flex; flex-direction: column; gap: 12px; max-width: 420px; }
+    label.field { display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: var(--muted); }
+    input[type="email"], input[type="text"], input[type="date"], input[type="number"], select, textarea {
+      background: var(--paper); border: 1px solid var(--line); border-radius: 10px;
+      padding: 12px 14px; outline: none; width: 100%;
+    }
+    input:focus, select:focus, textarea:focus { border-color: var(--ink); }
+    .btn {
+      border: 1px solid var(--ink); background: var(--ink); color: var(--paper);
+      border-radius: 10px; padding: 13px 16px; font-size: 15px; font-weight: 500;
+    }
+    .btn:active { transform: translateY(1px); }
+    .btn.ghost { background: transparent; color: var(--ink); }
+    .btn.block { width: 100%; }
+    .btn.small { padding: 8px 12px; font-size: 13px; border-radius: 8px; }
+    .btn.danger { background: transparent; color: var(--red); border-color: var(--red); }
+    .login-or { display: flex; align-items: center; gap: 12px; color: var(--muted); font-size: 12px; margin: 4px 0; }
+    .login-or::before, .login-or::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+    .login-note { margin-top: auto; padding-top: 36px; font-size: 12px; color: var(--muted); max-width: 36em; }
+    .toast {
+      position: fixed; left: 50%; bottom: calc(24px + var(--safe-b)); transform: translateX(-50%);
+      background: var(--ink); color: var(--paper); padding: 10px 16px; border-radius: 999px;
+      font-size: 13px; z-index: 80; opacity: 0; pointer-events: none; transition: opacity .2s;
+      white-space: nowrap;
+    }
+    .toast.show { opacity: 1; }
+
+    /* ===== APP ===== */
+    #view-app { min-height: 100dvh; padding-bottom: calc(32px + var(--safe-b)); }
+    header.app-bar {
+      position: sticky; top: 0; z-index: 20;
+      background: color-mix(in srgb, var(--bg) 88%, transparent);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--line);
+      padding: 10px 16px;
+      display: flex; align-items: center; gap: 10px;
+    }
+    .app-mark {
+      width: 28px; height: 28px; background: var(--ink); color: var(--paper);
+      display: grid; place-items: center; font-family: Sora, sans-serif; font-weight: 700; font-size: 13px; flex: none;
+    }
+    .app-bar h1 { font-size: 15px; font-weight: 600; letter-spacing: -.02em; line-height: 1.15; }
+    .app-bar h1 span { display: block; font-size: 11px; color: var(--muted); font-weight: 400; letter-spacing: 0; }
+    .sample-tag {
+      margin-left: 4px; border: 1px solid var(--ink); font-size: 10px; padding: 2px 6px;
+      letter-spacing: .08em; font-family: Sora, sans-serif; flex: none;
+    }
+    .whoami { font-size: 11px; color: var(--muted); max-width: 16em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; align-self: center; }
+    .app-actions { margin-left: auto; display: flex; gap: 6px; flex: none; align-items: center; }
+    @media (max-width: 699px) {
+      header.app-bar { flex-wrap: wrap; row-gap: 8px; }
+      .app-actions { flex: 1 0 100%; justify-content: flex-end; }
+    }
+    main { padding: 16px; max-width: 1180px; margin: 0 auto; }
+    @media (min-width: 900px) { main { padding: 24px 28px; } }
+
+    .empty-allowlist { background: var(--red-bg); color: var(--red); border: 1px solid var(--red); border-radius: 10px; padding: 12px 14px; font-size: 13px; margin-bottom: 16px; }
+    .filters {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 16px;
+    }
+    .filters .wide { grid-column: 1 / -1; }
+    @media (min-width: 900px) {
+      .filters { grid-template-columns: 1.2fr .9fr .9fr 1.2fr; }
+      .filters .wide { grid-column: auto; }
+    }
+    .filters label { font-size: 11px; color: var(--muted); display: flex; flex-direction: column; gap: 4px; }
+    .filters input, .filters select { padding: 9px 10px; background: var(--paper); }
+
+    .kpis { display: grid; grid-template-columns: 1fr; gap: 10px; }
+    @media (min-width: 640px) { .kpis { grid-template-columns: repeat(3, 1fr); } }
+    .card {
+      background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius);
+      padding: 16px 16px 14px; box-shadow: var(--shadow);
+    }
+    .kpi-label { font-size: 12px; color: var(--muted); letter-spacing: .04em; }
+    .kpi-val { font-size: 26px; font-weight: 600; letter-spacing: -.03em; margin-top: 6px; line-height: 1.15; }
+    .kpi-mom { margin-top: 8px; font-size: 12px; color: var(--muted); }
+    .kpi-mom .up { color: var(--ink); }
+    .kpi-mom .down { color: var(--muted); }
+    .kpi-mom .na { color: var(--muted); }
+
+    .section { margin-top: 18px; }
+    .section-title {
+      display: flex; align-items: baseline; justify-content: space-between; gap: 8px;
+      margin-bottom: 10px; font-size: 14px; font-weight: 600;
+    }
+    .section-title em { font-style: normal; color: var(--muted); font-weight: 400; font-size: 12px; }
+
+    .charts { display: grid; grid-template-columns: 1fr; gap: 10px; }
+    @media (min-width: 900px) { .charts { grid-template-columns: 1fr 1.35fr; } }
+    .pie-wrap { display: flex; gap: 14px; align-items: center; }
+    .pie-wrap svg { flex: none; }
+    .legend { list-style: none; font-size: 12px; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+    .legend li { display: flex; align-items: center; gap: 8px; }
+    .swatch { width: 8px; height: 8px; border-radius: 1px; flex: none; background: var(--ink); }
+    .legend .name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .legend .amt { font-family: Sora, sans-serif; color: var(--muted); }
+
+    .bars { display: flex; align-items: flex-end; gap: 5px; height: 150px; padding-top: 22px; }
+    .bar { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; min-width: 0; }
+    .bar i {
+      display: block; width: 100%; max-width: 28px; background: var(--ink); border-radius: 3px 3px 0 0;
+    }
+    .bar span { font-size: 10px; color: var(--muted); margin-top: 6px; font-family: Sora, sans-serif; }
+    .bar strong {
+      font-size: 9px; font-weight: 500; color: var(--ink); margin-bottom: 4px;
+      font-family: Sora, sans-serif; pointer-events: none; line-height: 1;
+    }
+
+    .list { display: flex; flex-direction: column; gap: 8px; }
+    .unpaid-item, .top-item, .rec-item {
+      background: var(--paper); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px;
+    }
+    .unpaid-item.overdue { border-color: #e3b2ad; background: var(--red-bg); }
+    .item-top { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+    .item-top b { font-weight: 600; font-size: 14px; }
+    .item-top .rm { font-family: Sora, sans-serif; font-weight: 600; font-size: 14px; }
+    .unpaid-item.overdue .rm { color: var(--red); }
+    .item-meta { margin-top: 4px; font-size: 12px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 8px; }
+    .tag-red {
+      color: var(--red); border: 1px solid var(--red); border-radius: 999px; padding: 0 6px; font-size: 11px;
+    }
+    .empty { font-size: 13px; color: var(--muted); padding: 16px; text-align: center; }
+
+    .top-item { display: flex; align-items: center; gap: 12px; }
+    .rank {
+      font-family: Sora, sans-serif; font-weight: 600; width: 22px; color: var(--muted); font-size: 13px;
+    }
+    .top-item .grow { flex: 1; min-width: 0; }
+    .top-item b { display: block; font-size: 14px; }
+    .meter { height: 3px; background: var(--line); margin-top: 6px; border-radius: 99px; overflow: hidden; }
+    .meter i { display: block; height: 100%; background: var(--ink); }
+    .top-amt { font-size: 13px; font-weight: 600; }
+
+    .rec-item { cursor: pointer; }
+    .rec-item:hover { border-color: #bbb7ae; }
+    .rec-actions { margin-top: 10px; display: flex; gap: 8px; }
+    @media (min-width: 900px) {
+      .table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: var(--radius); background: var(--paper); }
+      table.desktop { width: 100%; border-collapse: collapse; font-size: 13px; }
+      table.desktop th, table.desktop td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+      table.desktop th { font-size: 11px; color: var(--muted); font-weight: 500; background: #f3f1eb; }
+      table.desktop tr:last-child td { border-bottom: 0; }
+      table.desktop .rm { font-family: Sora, sans-serif; white-space: nowrap; }
+      table.desktop button { margin-right: 4px; }
+      .mobile-only { display: none !important; }
+    }
+    @media (max-width: 899px) { .desktop-only { display: none !important; } }
+
+    /* modal */
+    .overlay {
+      position: fixed; inset: 0; background: rgba(20,20,20,.45); z-index: 40;
+      display: flex; align-items: flex-end; justify-content: center;
+    }
+    @media (min-width: 720px) { .overlay { align-items: center; padding: 24px; } }
+    .modal {
+      background: var(--paper); width: 100%; max-width: 560px; max-height: 92dvh;
+      overflow: auto; border-radius: 20px 20px 0 0; padding: 18px 18px calc(18px + var(--safe-b));
+    }
+    @media (min-width: 720px) { .modal { border-radius: 16px; padding: 22px; } }
+    .modal h2 { font-size: 18px; font-weight: 600; margin-bottom: 14px; }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .form-grid .span2 { grid-column: 1 / -1; }
+    textarea { min-height: 72px; resize: vertical; }
+    .form-actions { display: flex; gap: 8px; margin-top: 16px; }
+    .form-actions .btn { flex: 1; }
+    .hint { font-size: 12px; color: var(--muted); margin-top: 8px; }
+
+    .confirm-box p { font-size: 14px; margin-bottom: 16px; }
+  </style>
+</head>
+<body>
+  <div id="toast" class="toast" role="status"></div>
+
+  <section id="view-login">
+    <div class="login-badge">只读 · 内部使用</div>
+    <div class="login-brand">
+      <div class="login-mark">M</div>
+      <h1>销售看板</h1>
+      <p>请用已加入白名单的工作邮箱登录。登录后只能查看，不能在网页上改数据。写入由 CEO 通过 Sales Bot 完成。</p>
+    </div>
+    <form class="login-form" id="login-form" autocomplete="off">
+      <label class="field">工作邮箱
+        <input type="email" id="login-email" placeholder="name@example.com" required />
+      </label>
+      <button class="btn block" type="submit">发送登录链接</button>
+          </form>
+    <p class="login-note">使用 Magic Link 登录，公开注册已关闭。只有白名单邮箱能看到数据。白名单目前是占位 staff@example.com，待 CEO 提供真实邮箱后再替换。本页只含项目 URL 与匿名/可发布密钥。金额格式 RM 1,234.00，时区 Asia/Kuala_Lumpur。网页不提供导出；CEO 通过 Sales Bot 或每周备份取得 CSV。</p>
+  </section>
+
+  <section id="view-app" class="hidden">
+    <header class="app-bar">
+      <div class="app-mark">M</div>
+      <h1>销售看板<span>M Branding · Asia/Kuala_Lumpur</span></h1>
+      <span class="sample-tag">只读</span>
+      <div class="app-actions">
+        <span id="whoami" class="whoami"></span>
+        <button class="btn ghost small" type="button" id="btn-logout">退出</button>
+      </div>
+    </header>
+    <main>
+      <div class="filters" id="filters">
+        <label>日期
+          <select id="f-period">
+            <option value="month" selected>本月</option>
+            <option value="last">上月</option>
+            <option value="year">最近 12 个月</option>
+            <option value="all">全部记录</option>
+            <option value="custom">自定义区间</option>
+          </select>
+        </label>
+        <label>业务类别
+          <select id="f-cat">
+            <option value="">全部类别</option>
+            <option>短剧</option><option>品牌IP</option><option>设计</option>
+            <option>印刷包装</option><option>课程</option><option>其他</option>
+          </select>
+        </label>
+        <label>付款状态
+          <select id="f-status">
+            <option value="">全部状态</option>
+            <option>未付</option><option>订金</option><option>已付清</option>
+          </select>
+        </label>
+        <label class="wide">客户
+          <input type="text" id="f-q" placeholder="搜索客户名称" />
+        </label>
+        <label id="custom-from-wrap" class="hidden">从
+          <input type="date" id="f-from" />
+        </label>
+        <label id="custom-to-wrap" class="hidden">到
+          <input type="date" id="f-to" />
+        </label>
+      </div>
+
+      <p id="empty-allowlist" class="empty-allowlist hidden">此邮箱不在登录白名单中，看不到销售记录。请联系管理员把邮箱写入 sales.allowed_users（当前占位为 staff@example.com，待 CEO 提供真实邮箱）。</p>
+      <section class="kpis" id="kpis"></section>
+
+      <section class="section" id="charts">
+        <div class="charts">
+          <article class="card">
+            <div class="section-title">按业务类别<em>筛选范围内</em></div>
+            <div class="pie-wrap" id="pie"></div>
+          </article>
+          <article class="card">
+            <div class="section-title">最近 12 个月趋势<em>总额 · 不受上方日期筛选影响</em></div>
+            <div class="bars hoverable" id="bars"></div>
+          </article>
+        </div>
+      </section>
+
+      <section class="section" id="unpaid">
+        <div class="section-title">未收款清单<em id="unpaid-sub">全部未结清 · 超过 30 天标红</em></div>
+        <div class="list" id="unpaid-list"></div>
+      </section>
+
+      <section class="section" id="top5">
+        <div class="section-title">前 5 客户<em>按筛选范围内总额</em></div>
+        <div class="list" id="top-list"></div>
+      </section>
+
+      <section class="section" id="records">
+        <div class="section-title">销售记录<em id="rec-count"></em></div>
+        <div class="list mobile-only" id="rec-list"></div>
+        <div class="table-wrap desktop-only">
+          <table class="desktop">
+            <thead>
+              <tr>
+                <th>日期</th><th>客户</th><th>类别</th><th>项目</th>
+                <th>金额</th><th>已收</th><th>未收</th><th>状态</th><th>记录人</th>
+              </tr>
+            </thead>
+            <tbody id="rec-table"></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </section>
+
+  <div id="overlay" class="overlay hidden" role="dialog" aria-modal="true">
+    <div class="modal" id="modal"></div>
+  </div>
+
+<script src="./config.js"></script>
+<script type="module">
+import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.74.0/+esm";
+
+const TODAY = new Date(new Date().toLocaleString("en-US", { timeZone: "Asia/Kuala_Lumpur" })).toISOString().slice(0, 10);
+const cfg = window.MB_SALES || {};
+const configured = Boolean(cfg.supabaseUrl && cfg.supabaseAnonKey && !String(cfg.supabaseUrl).includes("YOUR_PROJECT_REF") && !String(cfg.supabaseAnonKey).includes("YOUR_PUBLISHABLE"));
+const siteUrl = (cfg.siteUrl || (window.location.origin + window.location.pathname)).replace(/\/+$/, "") + "/";
+const supabase = configured
+  ? createClient(cfg.supabaseUrl, cfg.supabaseAnonKey, {
+      db: { schema: "sales" },
+      auth: { detectSessionInUrl: true, persistSession: true, autoRefreshToken: true }
+    })
+  : null;
+
+const CATEGORIES = ["短剧", "品牌IP", "设计", "印刷包装", "课程", "其他"];
+const STATUSES = ["未付", "订金", "已付清"];
+const METHODS = ["转账", "Stripe", "现金", "其他"];
+const PIE_SHADES = ["#141414", "#3a3936", "#5e5c56", "#8a877e", "#b4b0a5", "#d4d0c6"];
+
+
+
+let records = [];
+
+function round2(n) { return Math.round(Number(n) * 100) / 100; }
+function rm(n) {
+  const v = round2(n);
+  const neg = v < 0;
+  const [a, b] = Math.abs(v).toFixed(2).split(".");
+  const withCommas = a.replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+  return (neg ? "-RM " : "RM ") + withCommas + "." + b;
+}
+function daysBetween(from, to) {
+  const a = new Date(from + "T00:00:00+08:00");
+  const b = new Date(to + "T00:00:00+08:00");
+  return Math.round((b - a) / 86400000);
+}
+function ym(dateStr) { return dateStr.slice(0, 7); }
+function addMonths(ymStr, delta) {
+  const [y, m] = ymStr.split("-").map(Number);
+  const d = new Date(Date.UTC(y, m - 1 + delta, 1));
+  return d.getUTCFullYear() + "-" + String(d.getUTCMonth() + 1).padStart(2, "0");
+}
+function monthRange(ymStr) {
+  const [y, m] = ymStr.split("-").map(Number);
+  const last = new Date(Date.UTC(y, m, 0)).getUTCDate();
+  return [ymStr + "-01", ymStr + "-" + String(last).padStart(2, "0")];
+}
+function inRange(d, from, to) { return d >= from && d <= to; }
+
+function currentFilterRange() {
+  const period = document.getElementById("f-period").value;
+  const thisM = ym(TODAY);
+  if (period === "month") return monthRange(thisM);
+  if (period === "last") return monthRange(addMonths(thisM, -1));
+  if (period === "year") return [addMonths(thisM, -11) + "-01", TODAY];
+  if (period === "custom") {
+    return [document.getElementById("f-from").value || "2000-01-01", document.getElementById("f-to").value || TODAY];
+  }
+  return ["2000-01-01", "2099-12-31"];
+}
+
+function filtered() {
+  const [from, to] = currentFilterRange();
+  const cat = document.getElementById("f-cat").value;
+  const st = document.getElementById("f-status").value;
+  const q = document.getElementById("f-q").value.trim();
+  return records.filter((r) => {
+    if (r.deleted) return false;
+    if (!inRange(r.sale_date, from, to)) return false;
+    if (cat && r.category !== cat) return false;
+    if (st && r.payment_status !== st) return false;
+    if (q && !r.customer_name.includes(q) && !(r.project_content || "").includes(q)) return false;
+    return true;
+  }).sort((a, b) => b.sale_date.localeCompare(a.sale_date) || b.id.localeCompare(a.id));
+}
+
+function sum(arr, key) { return arr.reduce((s, r) => s + Number(r[key]), 0); }
+
+function momForCards(currentRows) {
+  const period = document.getElementById("f-period").value;
+  if (period !== "month") return null;
+  const [from, to] = monthRange(addMonths(ym(TODAY), -1));
+  const cat = document.getElementById("f-cat").value;
+  const st = document.getElementById("f-status").value;
+  const q = document.getElementById("f-q").value.trim();
+  const prev = records.filter((r) => {
+    if (r.deleted) return false;
+    if (!inRange(r.sale_date, from, to)) return false;
+    if (cat && r.category !== cat) return false;
+    if (st && r.payment_status !== st) return false;
+    if (q && !r.customer_name.includes(q)) return false;
+    return true;
+  });
+  const keys = ["amount_rm", "paid_rm", "unpaid_rm"];
+  const out = {};
+  keys.forEach((k) => {
+    const a = sum(currentRows, k), b = sum(prev, k);
+    out[k] = { prev: b, curr: a, pct: b === 0 ? (a === 0 ? 0 : null) : (a - b) / b };
+  });
+  return out;
+}
+
+function fmtPct(p) {
+  if (p === null) return "上月为零，无法对比";
+  const sign = p > 0 ? "+" : "";
+  return "较上月 " + sign + (p * 100).toFixed(1) + "%";
+}
+
+function renderKpis(rows) {
+  const mom = momForCards(rows);
+  const items = [
+    ["本月总额", "amount_rm", "筛选范围内的成交金额"],
+    ["已收", "paid_rm", "筛选范围内已收金额"],
+    ["未收", "unpaid_rm", "筛选范围内未收金额"]
+  ];
+  const period = document.getElementById("f-period").value;
+  if (period !== "month") {
+    items[0][0] = "总额"; items[1][0] = "已收"; items[2][0] = "未收";
+  }
+  document.getElementById("kpis").innerHTML = items.map(([label, key]) => {
+    const momHtml = mom
+      ? `<div class="kpi-mom ${mom[key].pct === null ? "na" : mom[key].pct >= 0 ? "up" : "down"}">${fmtPct(mom[key].pct)}</div>`
+      : `<div class="kpi-mom na">对比仅在「本月」筛选时显示</div>`;
+    return `<article class="card"><div class="kpi-label">${label}</div><div class="kpi-val">${rm(sum(rows, key))}</div>${momHtml}</article>`;
+  }).join("");
+}
+
+function polar(cx, cy, r, angle) {
+  const a = (angle - 90) * Math.PI / 180;
+  return [cx + r * Math.cos(a), cy + r * Math.sin(a)];
+}
+function arcPath(cx, cy, r, start, end) {
+  if (end - start >= 359.999) end = start + 359.999;
+  const [x1, y1] = polar(cx, cy, r, start);
+  const [x2, y2] = polar(cx, cy, r, end);
+  const large = end - start > 180 ? 1 : 0;
+  return `M ${cx} ${cy} L ${x1} ${y1} A ${r} ${r} 0 ${large} 1 ${x2} ${y2} Z`;
+}
+
+function renderPie(rows) {
+  const totals = {};
+  CATEGORIES.forEach((c) => totals[c] = 0);
+  rows.forEach((r) => totals[r.category] += r.amount_rm);
+  const entries = CATEGORIES.map((c) => [c, totals[c]]).filter(([, v]) => v > 0);
+  const all = entries.reduce((s, [, v]) => s + v, 0);
+  const el = document.getElementById("pie");
+  if (!all) { el.innerHTML = `<p class="empty">此筛选下暂无金额</p>`; return; }
+  let angle = 0;
+  const paths = entries.map(([c, v], i) => {
+    const sweep = v / all * 360;
+    const d = arcPath(60, 60, 58, angle, angle + sweep);
+    angle += sweep;
+    return `<path d="${d}" fill="${PIE_SHADES[i % PIE_SHADES.length]}"></path>`;
+  }).join("");
+  const legend = entries.map(([c, v], i) =>
+    `<li><i class="swatch" style="background:${PIE_SHADES[i % PIE_SHADES.length]}"></i><span class="name">${c}</span><span class="amt">${rm(v)}</span></li>`
+  ).join("");
+  el.innerHTML = `<svg width="120" height="120" viewBox="0 0 120 120" aria-hidden="true">${paths}<circle cx="60" cy="60" r="28" fill="var(--paper)"></circle></svg><ul class="legend">${legend}</ul>`;
+}
+
+function renderBars() {
+  const thisM = ym(TODAY);
+  const months = [];
+  for (let i = 11; i >= 0; i--) months.push(addMonths(thisM, -i));
+  const totals = months.map((m) => {
+    const [from, to] = monthRange(m);
+    const rows = records.filter((r) => !r.deleted && inRange(r.sale_date, from, to));
+    return { m, total: sum(rows, "amount_rm") };
+  });
+  const max = Math.max(1, ...totals.map((t) => t.total));
+  const labels = { "12": "12", "01": "1", "02": "2", "03": "3", "04": "4", "05": "5", "06": "6", "07": "7", "08": "8", "09": "9", "10": "10", "11": "11" };
+  document.getElementById("bars").innerHTML = totals.map((t) => {
+    const h = Math.max(t.total ? 4 : 0, Math.round(t.total / max * 118));
+    const lab = labels[t.m.slice(5)] || t.m.slice(5);
+    const title = rm(t.total).replace("RM ", "");
+    return `<div class="bar" title="${t.m} ${rm(t.total)}"><strong>${t.total ? (t.total/1000).toFixed(t.total >= 10000 ? 0 : 1) + "k" : ""}</strong><i style="height:${h}px"></i><span>${lab}</span></div>`;
+  }).join("");
+}
+
+function unpaidRows() {
+  const cat = document.getElementById("f-cat").value;
+  const st = document.getElementById("f-status").value;
+  const q = document.getElementById("f-q").value.trim();
+  return records.filter((r) => {
+    if (r.deleted || r.unpaid_rm <= 0) return false;
+    if (cat && r.category !== cat) return false;
+    if (st && r.payment_status !== st) return false;
+    if (q && !r.customer_name.includes(q) && !(r.project_content || "").includes(q)) return false;
+    return true;
+  }).sort((a, b) => a.sale_date.localeCompare(b.sale_date));
+}
+
+function renderUnpaid(_rows) {
+  const unpaid = unpaidRows();
+  const overdueN = unpaid.filter((r) => daysBetween(r.sale_date, TODAY) > 30).length;
+  const sub = document.getElementById("unpaid-sub");
+  if (sub) sub.textContent = unpaid.length
+    ? `全部未结清 ${unpaid.length} 笔，其中 ${overdueN} 笔超 30 天`
+    : "全部未结清 · 超过 30 天标红";
+  const el = document.getElementById("unpaid-list");
+  if (!unpaid.length) { el.innerHTML = `<p class="empty">没有未收款</p>`; return; }
+  el.innerHTML = unpaid.map((r) => {
+    const days = daysBetween(r.sale_date, TODAY);
+    const overdue = days > 30;
+    return `<article class="unpaid-item ${overdue ? "overdue" : ""}">
+      <div class="item-top"><b>${esc(r.customer_name)}</b><span class="rm">${rm(r.unpaid_rm)}</span></div>
+      <div class="item-meta">
+        <span>${r.sale_date}</span><span>${r.category}</span><span>${r.payment_status}</span>
+        <span>已过 ${days} 天</span>${overdue ? `<span class="tag-red">超 30 天</span>` : ""}
+      </div>
+    </article>`;
+  }).join("");
+}
+
+function renderTop(rows) {
+  const map = {};
+  rows.forEach((r) => {
+    map[r.customer_name] = map[r.customer_name] || { name: r.customer_name, amount: 0 };
+    map[r.customer_name].amount += r.amount_rm;
+  });
+  const list = Object.values(map).sort((a, b) => b.amount - a.amount).slice(0, 5);
+  const el = document.getElementById("top-list");
+  if (!list.length) { el.innerHTML = `<p class="empty">此筛选下暂无客户</p>`; return; }
+  const max = list[0].amount;
+  el.innerHTML = list.map((c, i) => `
+    <article class="top-item">
+      <div class="rank">${i + 1}</div>
+      <div class="grow"><b>${esc(c.name)}</b><div class="meter"><i style="width:${(c.amount / max * 100).toFixed(1)}%"></i></div></div>
+      <div class="top-amt">${rm(c.amount)}</div>
+    </article>`).join("");
+}
+
+function renderRecords(rows) {
+  document.getElementById("rec-count").textContent = rows.length + " 条";
+  document.getElementById("rec-list").innerHTML = rows.map((r) => `
+    <article class="rec-item">
+      <div class="item-top"><b>${esc(r.customer_name)}</b><span class="rm">${rm(r.amount_rm)}</span></div>
+      <div class="item-meta">
+        <span>${r.sale_date}</span><span>${r.category}</span><span>${r.payment_status}</span>
+        <span>已收 ${rm(r.paid_rm)}</span><span>未收 ${rm(r.unpaid_rm)}</span>
+        <span>记录人 ${esc(r.recorded_by)}</span>
+      </div>
+      <div class="item-meta">${esc(r.project_content)}</div>
+    </article>`).join("") || `<p class="empty">没有匹配的记录</p>`;
+
+  document.getElementById("rec-table").innerHTML = rows.map((r) => `
+    <tr>
+      <td>${r.sale_date}</td>
+      <td>${esc(r.customer_name)}</td>
+      <td>${r.category}</td>
+      <td>${esc(r.project_content)}</td>
+      <td class="rm">${rm(r.amount_rm)}</td>
+      <td class="rm">${rm(r.paid_rm)}</td>
+      <td class="rm">${rm(r.unpaid_rm)}</td>
+      <td>${r.payment_status}</td>
+      <td>${esc(r.recorded_by)}</td>
+    </tr>`).join("") || `<tr><td colspan="10" class="empty">没有匹配的记录</td></tr>`;
+}
+
+function renderAll() {
+  const rows = filtered();
+  renderKpis(rows);
+  renderPie(rows);
+  renderBars();
+  renderUnpaid(rows);
+  renderTop(rows);
+  renderRecords(rows);
+}
+
+function esc(s) {
+  return String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;" }[c]));
+}
+
+function toast(msg) {
+  const el = document.getElementById("toast");
+  el.textContent = msg;
+  el.classList.add("show");
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => el.classList.remove("show"), 2200);
+}
+
+function showLogin(on) {
+  document.getElementById("view-login").classList.toggle("hidden", !on);
+  document.getElementById("view-app").classList.toggle("hidden", on);
+  closeModal();
+}
+
+function closeModal() {
+  document.getElementById("overlay").classList.add("hidden");
+  document.getElementById("modal").innerHTML = "";
+}
+
+function inferStatus(amount, paid) {
+  amount = round2(amount); paid = round2(paid);
+  if (paid <= 0) return "未付";
+  if (paid >= amount) return "已付清";
+  return "订金";
+}
+
+document.getElementById("login-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  if (!supabase) { toast("尚未配置项目地址与匿名密钥（见 config.js）"); return; }
+  const email = document.getElementById("login-email").value.trim().toLowerCase();
+  if (!email) return;
+  const { error } = await supabase.auth.signInWithOtp({
+    email,
+    options: {
+      shouldCreateUser: false,
+      emailRedirectTo: siteUrl,
+    },
+  });
+  toast(error ? "发送失败。请确认此邮箱已在 Authentication > Users 中，且公开注册已关闭。" : "登录链接已发送，请查收邮箱");
+});
+document.getElementById("btn-logout").addEventListener("click", async () => {
+  if (supabase) await supabase.auth.signOut();
+  records = [];
+  showLogin(true);
+});
+document.getElementById("overlay").addEventListener("click", (e) => {
+  if (e.target.id === "overlay") closeModal();
+});
+["f-period","f-cat","f-status","f-q","f-from","f-to"].forEach((id) => {
+  document.getElementById(id).addEventListener("input", () => {
+    const custom = document.getElementById("f-period").value === "custom";
+    document.getElementById("custom-from-wrap").classList.toggle("hidden", !custom);
+    document.getElementById("custom-to-wrap").classList.toggle("hidden", !custom);
+    renderAll();
+  });
+});
+
+async function setWhoami(session) {
+  const el = document.getElementById("whoami");
+  if (el) el.textContent = session?.user?.email || "";
+}
+
+async function loadRecords() {
+  records = [];
+  const banner = document.getElementById("empty-allowlist");
+  if (banner) banner.classList.add("hidden");
+  const { data: me, error: meErr } = await supabase.schema("sales").from("allowed_users")
+    .select("email, display_name")
+    .maybeSingle();
+  if (meErr) { toast("读取白名单失败，请确认 Data API 已暴露 sales schema"); return; }
+  if (!me) {
+    if (banner) banner.classList.remove("hidden");
+    return;
+  }
+  const { data, error } = await supabase.schema("sales").from("records")
+    .select("id,sale_date,customer_name,contact,category,project_content,amount_rm,paid_rm,unpaid_rm,payment_status,payment_method,owner_name,recorded_by,notes")
+    .is("deleted_at", null)
+    .order("sale_date", { ascending: false });
+  if (error) { toast("读取销售记录失败"); return; }
+  records = (data || []).map((r) => ({
+    ...r,
+    amount_rm: Number(r.amount_rm),
+    paid_rm: Number(r.paid_rm),
+    unpaid_rm: Number(r.unpaid_rm)
+  }));
+}
+
+async function enterApp(session) {
+  setWhoami(session);
+  showLogin(false);
+  await loadRecords();
+  renderAll();
+}
+
+async function boot() {
+  const ymNow = TODAY.slice(0, 7);
+  document.getElementById("f-from").value = ymNow.slice(0, 4) + "-01-01";
+  document.getElementById("f-to").value = TODAY;
+  if (!configured) {
+    showLogin(true);
+    toast("请先复制 config.example.js 为 config.js 并填入项目 URL 与匿名密钥");
+    return;
+  }
+  const { data: { session } } = await supabase.auth.getSession();
+  if (session) await enterApp(session);
+  else showLogin(true);
+  supabase.auth.onAuthStateChange(async (event, session) => {
+    if (event === "SIGNED_IN" && session) await enterApp(session);
+    if (event === "SIGNED_OUT") {
+      setWhoami(null);
+      records = [];
+      showLogin(true);
+    }
+  });
+}
+boot();
+</script>
+</body>
+</html>
