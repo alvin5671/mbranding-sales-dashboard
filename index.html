@@ -1124,11 +1124,16 @@ async function loadRecords() {
   records = (data || []).map(withSplits);
 }
 
+let entering = null;
 async function enterApp(session) {
   setWhoami(session);
   showLogin(false);
-  await loadRecords();
-  renderAll();
+  if (entering) return entering;
+  entering = (async () => {
+    try { await loadRecords(); renderAll(); }
+    finally { entering = null; }
+  })();
+  return entering;
 }
 
 async function boot() {
@@ -1141,7 +1146,7 @@ async function boot() {
     toast("请先复制 config.example.js 为 config.js 并填入项目 URL 与匿名密钥");
     return;
   }
-  supabase.auth.onAuthStateChange(async (event, session) => {
+  supabase.auth.onAuthStateChange((event, session) => {
     if (event === "PASSWORD_RECOVERY") {
       recovering = true;
       showLogin(true);
@@ -1155,7 +1160,8 @@ async function boot() {
         showAuthPanel("setpw");
         return;
       }
-      await enterApp(session);
+      // 不在回调里直接 await Supabase 请求，避免 supabase-js 锁死导致记录读不出来
+      setTimeout(() => { enterApp(session); }, 0);
     }
     if (event === "SIGNED_OUT") {
       recovering = false;
