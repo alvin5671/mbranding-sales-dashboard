@@ -140,6 +140,10 @@
 
     .kpis { display: grid; grid-template-columns: 1fr; gap: 10px; }
     @media (min-width: 640px) { .kpis { grid-template-columns: repeat(3, 1fr); } }
+    .kpis.splits { grid-template-columns: 1fr 1fr; }
+    @media (min-width: 720px) { .kpis.splits { grid-template-columns: repeat(3, 1fr); } }
+    @media (min-width: 1100px) { .kpis.splits { grid-template-columns: repeat(6, 1fr); } }
+    .kpis.splits .kpi-val { font-size: 20px; }
     .card {
       background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius);
       padding: 16px 16px 14px; box-shadow: var(--shadow);
@@ -157,6 +161,9 @@
       margin-bottom: 10px; font-size: 14px; font-weight: 600;
     }
     .section-title em { font-style: normal; color: var(--muted); font-weight: 400; font-size: 12px; }
+    @media (max-width: 699px) {
+      .section-title { flex-direction: column; align-items: flex-start; gap: 2px; }
+    }
 
     .charts { display: grid; grid-template-columns: 1fr; gap: 10px; }
     @media (min-width: 900px) { .charts { grid-template-columns: 1fr 1.35fr; } }
@@ -209,8 +216,12 @@
     .rec-actions { margin-top: 10px; display: flex; gap: 8px; }
     @media (min-width: 900px) {
       .table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: var(--radius); background: var(--paper); }
-      table.desktop { width: 100%; border-collapse: collapse; font-size: 13px; }
-      table.desktop th, table.desktop td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+      table.desktop { width: 100%; min-width: 1040px; border-collapse: collapse; font-size: 12px; }
+      table.desktop th, table.desktop td { text-align: left; padding: 8px 8px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+      table.desktop td:nth-child(1),
+      table.desktop td:nth-child(11),
+      table.desktop td:nth-child(12),
+      table.desktop td:nth-child(13) { white-space: nowrap; }
       table.desktop th { font-size: 11px; color: var(--muted); font-weight: 500; background: #f3f1eb; }
       table.desktop tr:last-child td { border-bottom: 0; }
       table.desktop .rm { font-family: Sora, sans-serif; white-space: nowrap; }
@@ -229,14 +240,25 @@
       background: var(--paper); width: 100%; max-width: 560px; max-height: 92dvh;
       overflow: auto; border-radius: 20px 20px 0 0; padding: 18px 18px calc(18px + var(--safe-b));
     }
-    @media (min-width: 720px) { .modal { border-radius: 16px; padding: 22px; } }
-    .modal h2 { font-size: 18px; font-weight: 600; margin-bottom: 14px; }
-    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    @media (min-width: 720px) { .modal { border-radius: 16px; padding: 16px 20px; max-height: 96dvh; } }
+    .modal h2 { font-size: 18px; font-weight: 600; margin-bottom: 8px; }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
     .form-grid .span2 { grid-column: 1 / -1; }
     textarea { min-height: 72px; resize: vertical; }
     .form-actions { display: flex; gap: 8px; margin-top: 16px; }
     .form-actions .btn { flex: 1; }
     .hint { font-size: 12px; color: var(--muted); margin-top: 8px; }
+    @media (max-width: 419px) { .form-grid { grid-template-columns: 1fr; } }
+    .split-preview {
+      display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px;
+      background: #f3f1eb; border-radius: 10px; padding: 10px 12px;
+    }
+    .split-preview span { font-size: 12px; color: var(--muted); display: block; }
+    .split-preview b { display: block; font-size: 14px; color: var(--ink); margin-top: 2px; font-family: Sora, sans-serif; font-weight: 600; }
+    .create-lead { font-size: 13px; color: var(--muted); margin: -6px 0 10px; }
+    #create-form textarea { min-height: 52px; }
+    #create-form .form-actions { margin-top: 10px; padding-bottom: 4px; }
+    #create-form .form-actions .btn { padding: 10px 16px; }
 
     .confirm-box p { font-size: 14px; margin-bottom: 16px; }
   </style>
@@ -287,9 +309,10 @@
     <header class="app-bar">
       <div class="app-mark">M</div>
       <h1>销售看板<span>M Branding · Asia/Kuala_Lumpur</span></h1>
-      <span class="sample-tag">只读</span>
+      <span class="sample-tag" id="readonly-tag">只读</span>
       <div class="app-actions">
         <span id="whoami" class="whoami"></span>
+        <button class="btn small hidden" type="button" id="btn-create">新增项目</button>
         <button class="btn ghost small" type="button" id="btn-logout">退出</button>
       </div>
     </header>
@@ -330,6 +353,10 @@
 
       <p id="empty-allowlist" class="empty-allowlist hidden">此邮箱不在登录白名单中，看不到销售记录。请联系管理员把邮箱写入 sales.allowed_users（当前占位为 staff@example.com，待 CEO 提供真实邮箱）。</p>
       <section class="kpis" id="kpis"></section>
+      <section class="section" id="splits">
+        <div class="section-title">分成汇总<em>按已收金额计算 · 负责人 20%，剩余 80% 中公司 30%、制作 70%</em></div>
+        <div class="kpis splits" id="split-kpis"></div>
+      </section>
 
       <section class="section" id="charts">
         <div class="charts">
@@ -362,7 +389,9 @@
             <thead>
               <tr>
                 <th>日期</th><th>客户</th><th>类别</th><th>项目</th>
-                <th>金额</th><th>已收</th><th>未收</th><th>状态</th><th>记录人</th>
+                <th>金额</th><th>已收</th><th>未收</th>
+                <th>提成</th><th>公司</th><th>制作</th>
+                <th>状态</th><th>负责人</th><th>记录人</th>
               </tr>
             </thead>
             <tbody id="rec-table"></tbody>
@@ -372,8 +401,72 @@
     </main>
   </section>
 
-  <div id="overlay" class="overlay hidden" role="dialog" aria-modal="true">
-    <div class="modal" id="modal"></div>
+  <div id="overlay" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="create-title">
+    <div class="modal" id="modal">
+      <form id="create-form">
+        <h2 id="create-title">新增项目</h2>
+        <p class="create-lead">只会新建，不能修改或删除。分成按已收自动计算，由服务器写入。</p>
+        <div class="form-grid">
+          <label class="field">日期
+            <input type="date" id="c-date" name="sale_date" required />
+          </label>
+          <label class="field">负责人
+            <select id="c-owner" name="owner_name" required>
+              <option value="">请选择</option>
+              <option>Elvin｜陈奇嵩</option>
+              <option>Eric</option>
+              <option>Charmaine</option>
+              <option>Roy</option>
+            </select>
+          </label>
+          <label class="field span2">客户
+            <input type="text" id="c-customer" name="customer_name" required autocomplete="off" />
+          </label>
+          <label class="field span2">联系方式
+            <input type="text" id="c-contact" name="contact" autocomplete="off" />
+          </label>
+          <label class="field">业务类别
+            <select id="c-category" name="category" required>
+              <option value="">请选择</option>
+              <option>短剧</option><option>品牌IP</option><option>设计</option>
+              <option>印刷包装</option><option>课程</option><option>其他</option>
+            </select>
+          </label>
+          <label class="field">付款方式
+            <select id="c-method" name="payment_method">
+              <option value="">未填写</option>
+              <option>转账</option><option>Stripe</option><option>现金</option><option>其他</option>
+            </select>
+          </label>
+          <label class="field span2">项目内容
+            <textarea id="c-content" name="project_content" required></textarea>
+          </label>
+          <label class="field">金额 RM
+            <input type="number" id="c-amount" name="amount_rm" min="0" step="0.01" required />
+          </label>
+          <label class="field">已收 RM
+            <input type="number" id="c-paid" name="paid_rm" min="0" step="0.01" value="0" required />
+          </label>
+          <label class="field span2">付款状态（按已收自动判断）
+            <input type="text" id="c-status" name="payment_status" readonly tabindex="-1" />
+          </label>
+          <div class="span2 split-preview" id="split-preview" aria-live="polite">
+            <div><span>提成 20%</span><b id="pv-commission">RM 0.00</b></div>
+            <div><span>公司 24%</span><b id="pv-company">RM 0.00</b></div>
+            <div><span>制作 56%</span><b id="pv-production">RM 0.00</b></div>
+          </div>
+          <label class="field span2">备注
+            <textarea id="c-notes" name="notes"></textarea>
+          </label>
+        </div>
+        <p class="auth-msg hidden" id="create-msg" role="alert"></p>
+        <p class="hint">此账号如与股东共用，对方也能新增。分成由服务器按已收计算。</p>
+        <div class="form-actions">
+          <button class="btn ghost" type="button" id="btn-create-cancel">取消</button>
+          <button class="btn" type="submit" id="btn-create-submit">保存</button>
+        </div>
+      </form>
+    </div>
   </div>
 
 <script src="./config.js"></script>
@@ -411,13 +504,35 @@ const supabase = configured
 const CATEGORIES = ["短剧", "品牌IP", "设计", "印刷包装", "课程", "其他"];
 const STATUSES = ["未付", "订金", "已付清"];
 const METHODS = ["转账", "Stripe", "现金", "其他"];
+const OWNERS = ["Elvin｜陈奇嵩", "Eric", "Charmaine", "Roy"];
 const PIE_SHADES = ["#141414", "#3a3936", "#5e5c56", "#8a877e", "#b4b0a5", "#d4d0c6"];
 
 
 
 let records = [];
+let canWrite = false;
 
 function round2(n) { return Math.round(Number(n) * 100) / 100; }
+function splitsFromPaid(paid) {
+  const p = round2(Number(paid) || 0);
+  const commission_rm = round2(p * 0.20);
+  const company_rm = round2(p * 0.24);
+  return { commission_rm, company_rm, production_rm: round2(p - commission_rm - company_rm) };
+}
+function withSplits(r) {
+  const paid = Number(r.paid_rm);
+  const computed = splitsFromPaid(paid);
+  const has = r.commission_rm != null && r.company_rm != null && r.production_rm != null;
+  return {
+    ...r,
+    amount_rm: Number(r.amount_rm),
+    paid_rm: paid,
+    unpaid_rm: Number(r.unpaid_rm),
+    commission_rm: has ? Number(r.commission_rm) : computed.commission_rm,
+    company_rm: has ? Number(r.company_rm) : computed.company_rm,
+    production_rm: has ? Number(r.production_rm) : computed.production_rm
+  };
+}
 function rm(n) {
   const v = round2(n);
   const neg = v < 0;
@@ -533,6 +648,17 @@ function arcPath(cx, cy, r, start, end) {
   return `M ${cx} ${cy} L ${x1} ${y1} A ${r} ${r} 0 ${large} 1 ${x2} ${y2} Z`;
 }
 
+function renderSplitKpis(rows) {
+  const items = [
+    ["公司分成", sum(rows, "company_rm")],
+    ["制作分成", sum(rows, "production_rm")],
+    ...OWNERS.map((name) => [name + " 提成", sum(rows.filter((r) => r.owner_name === name), "commission_rm")])
+  ];
+  document.getElementById("split-kpis").innerHTML = items.map(([label, val]) =>
+    `<article class="card"><div class="kpi-label">${esc(label)}</div><div class="kpi-val">${rm(val)}</div></article>`
+  ).join("");
+}
+
 function renderPie(rows) {
   const totals = {};
   CATEGORIES.forEach((c) => totals[c] = 0);
@@ -634,6 +760,8 @@ function renderRecords(rows) {
       <div class="item-meta">
         <span>${r.sale_date}</span><span>${r.category}</span><span>${r.payment_status}</span>
         <span>已收 ${rm(r.paid_rm)}</span><span>未收 ${rm(r.unpaid_rm)}</span>
+        <span>提成 ${rm(r.commission_rm)}</span><span>公司 ${rm(r.company_rm)}</span><span>制作 ${rm(r.production_rm)}</span>
+        <span>负责人 ${esc(r.owner_name)}</span>
         <span>记录人 ${esc(r.recorded_by)}</span>
       </div>
       <div class="item-meta">${esc(r.project_content)}</div>
@@ -648,14 +776,19 @@ function renderRecords(rows) {
       <td class="rm">${rm(r.amount_rm)}</td>
       <td class="rm">${rm(r.paid_rm)}</td>
       <td class="rm">${rm(r.unpaid_rm)}</td>
+      <td class="rm">${rm(r.commission_rm)}</td>
+      <td class="rm">${rm(r.company_rm)}</td>
+      <td class="rm">${rm(r.production_rm)}</td>
       <td>${r.payment_status}</td>
+      <td>${esc(r.owner_name)}</td>
       <td>${esc(r.recorded_by)}</td>
-    </tr>`).join("") || `<tr><td colspan="10" class="empty">没有匹配的记录</td></tr>`;
+    </tr>`).join("") || `<tr><td colspan="13" class="empty">没有匹配的记录</td></tr>`;
 }
 
 function renderAll() {
   const rows = filtered();
   renderKpis(rows);
+  renderSplitKpis(rows);
   renderPie(rows);
   renderBars();
   renderUnpaid(rows);
@@ -744,7 +877,48 @@ function authErrorText(error) {
 
 function closeModal() {
   document.getElementById("overlay").classList.add("hidden");
-  document.getElementById("modal").innerHTML = "";
+  const form = document.getElementById("create-form");
+  if (form) form.reset();
+  setAuthMsg("create-msg", "");
+}
+
+function setCanWrite(on) {
+  canWrite = Boolean(on);
+  const btn = document.getElementById("btn-create");
+  const tag = document.getElementById("readonly-tag");
+  if (btn) btn.classList.toggle("hidden", !canWrite);
+  if (tag) tag.classList.toggle("hidden", canWrite);
+}
+
+function salesWriteUrl() {
+  return String(cfg.supabaseUrl || "").replace(/\/+$/, "") + "/functions/v1/sales-write";
+}
+
+function syncCreateStatusAndSplit() {
+  const amount = Number(document.getElementById("c-amount").value);
+  const paid = Number(document.getElementById("c-paid").value);
+  const statusEl = document.getElementById("c-status");
+  if (Number.isFinite(amount) && Number.isFinite(paid) && amount >= 0 && paid >= 0) {
+    statusEl.value = inferStatus(amount, paid);
+  } else {
+    statusEl.value = "";
+  }
+  const split = splitsFromPaid(Number.isFinite(paid) && paid > 0 ? paid : 0);
+  document.getElementById("pv-commission").textContent = rm(split.commission_rm);
+  document.getElementById("pv-company").textContent = rm(split.company_rm);
+  document.getElementById("pv-production").textContent = rm(split.production_rm);
+}
+
+function openCreateForm() {
+  if (!canWrite) return;
+  const form = document.getElementById("create-form");
+  form.reset();
+  document.getElementById("c-date").value = TODAY;
+  document.getElementById("c-paid").value = "0";
+  setAuthMsg("create-msg", "");
+  syncCreateStatusAndSplit();
+  document.getElementById("overlay").classList.remove("hidden");
+  document.getElementById("c-customer").focus();
 }
 
 function inferStatus(amount, paid) {
@@ -826,11 +1000,87 @@ document.getElementById("btn-logout").addEventListener("click", async () => {
   recovering = false;
   if (supabase) await supabase.auth.signOut();
   records = [];
+  setCanWrite(false);
   showLogin(true);
   showAuthPanel("login");
 });
 document.getElementById("overlay").addEventListener("click", (e) => {
   if (e.target.id === "overlay") closeModal();
+});
+document.getElementById("btn-create").addEventListener("click", () => openCreateForm());
+document.getElementById("btn-create-cancel").addEventListener("click", () => closeModal());
+["c-amount", "c-paid"].forEach((id) => {
+  document.getElementById(id).addEventListener("input", syncCreateStatusAndSplit);
+});
+document.getElementById("create-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  if (!canWrite || !supabase) { setAuthMsg("create-msg", "没有新增权限，或尚未登录。", "err"); return; }
+  const amount = round2(document.getElementById("c-amount").value);
+  const paid = round2(document.getElementById("c-paid").value);
+  if (!Number.isFinite(amount) || amount < 0) { setAuthMsg("create-msg", "金额无效。", "err"); return; }
+  if (!Number.isFinite(paid) || paid < 0) { setAuthMsg("create-msg", "已收金额无效。", "err"); return; }
+  if (paid > amount) { setAuthMsg("create-msg", "已收金额不能大于金额。", "err"); return; }
+  const owner = document.getElementById("c-owner").value;
+  if (!OWNERS.includes(owner)) { setAuthMsg("create-msg", "请选择四位负责人之一。", "err"); return; }
+  const payload = {
+    action: "create",
+    sale_date: document.getElementById("c-date").value,
+    customer_name: document.getElementById("c-customer").value.trim(),
+    contact: document.getElementById("c-contact").value.trim() || null,
+    category: document.getElementById("c-category").value,
+    project_content: document.getElementById("c-content").value.trim(),
+    amount_rm: amount,
+    paid_rm: paid,
+    payment_status: inferStatus(amount, paid),
+    payment_method: document.getElementById("c-method").value || null,
+    owner_name: owner,
+    notes: document.getElementById("c-notes").value.trim() || null
+  };
+  if (!payload.sale_date || !payload.customer_name || !payload.category || !payload.project_content) {
+    setAuthMsg("create-msg", "请填完必填字段。", "err");
+    return;
+  }
+  const { data: sessWrap } = await supabase.auth.getSession();
+  const access = sessWrap?.session?.access_token;
+  if (!access) { setAuthMsg("create-msg", "登录已失效，请重新登录。", "err"); return; }
+  const btn = document.getElementById("btn-create-submit");
+  if (btn) btn.disabled = true;
+  setAuthMsg("create-msg", "");
+  let res, body;
+  try {
+    res = await fetch(salesWriteUrl(), {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: "Bearer " + access,
+        apikey: cfg.supabaseAnonKey
+      },
+      body: JSON.stringify(payload)
+    });
+    const text = await res.text();
+    try { body = JSON.parse(text); } catch { body = { error: "server_error" }; }
+  } catch {
+    if (btn) btn.disabled = false;
+    setAuthMsg("create-msg", "网络错误，请稍后重试。", "err");
+    return;
+  }
+  if (btn) btn.disabled = false;
+  if (!res.ok || !body?.ok) {
+    const err = body?.error;
+    const map = {
+      forbidden: "没有新增权限。",
+      unauthorized: "登录无效，请重新登录。",
+      web_create_only: "网页只能新增，不能修改或导出。",
+      insert_failed: "保存失败，请检查填写内容后重试。",
+      missing_token: "登录已失效，请重新登录。"
+    };
+    setAuthMsg("create-msg", map[err] || (typeof err === "string" && /[\u4e00-\u9fff]/.test(err) ? err : "保存失败，请稍后重试。"), "err");
+    return;
+  }
+  toast("已新增项目");
+  closeModal();
+  await loadRecords();
+  renderAll();
 });
 ["f-period","f-cat","f-status","f-q","f-from","f-to"].forEach((id) => {
   document.getElementById(id).addEventListener("input", () => {
@@ -850,25 +1100,28 @@ async function loadRecords() {
   records = [];
   const banner = document.getElementById("empty-allowlist");
   if (banner) banner.classList.add("hidden");
-  const { data: me, error: meErr } = await supabase.schema("sales").from("allowed_users")
-    .select("email, display_name")
+  setCanWrite(false);
+  let meRes = await supabase.schema("sales").from("allowed_users")
+    .select("email, display_name, can_write")
     .maybeSingle();
+  if (meRes.error && /can_write/.test(meRes.error.message || "")) {
+    meRes = await supabase.schema("sales").from("allowed_users")
+      .select("email, display_name")
+      .maybeSingle();
+  }
+  const me = meRes.data, meErr = meRes.error;
   if (meErr) { toast("读取白名单失败，请确认 Data API 已暴露 sales schema"); return; }
   if (!me) {
     if (banner) banner.classList.remove("hidden");
     return;
   }
+  setCanWrite(me.can_write === true);
   const { data, error } = await supabase.schema("sales").from("records")
-    .select("id,sale_date,customer_name,contact,category,project_content,amount_rm,paid_rm,unpaid_rm,payment_status,payment_method,owner_name,recorded_by,notes")
+    .select("id,sale_date,customer_name,contact,category,project_content,amount_rm,paid_rm,unpaid_rm,commission_rm,company_rm,production_rm,payment_status,payment_method,owner_name,recorded_by,notes")
     .is("deleted_at", null)
     .order("sale_date", { ascending: false });
   if (error) { toast("读取销售记录失败"); return; }
-  records = (data || []).map((r) => ({
-    ...r,
-    amount_rm: Number(r.amount_rm),
-    paid_rm: Number(r.paid_rm),
-    unpaid_rm: Number(r.unpaid_rm)
-  }));
+  records = (data || []).map(withSplits);
 }
 
 async function enterApp(session) {
@@ -908,6 +1161,7 @@ async function boot() {
       recovering = false;
       setWhoami(null);
       records = [];
+      setCanWrite(false);
       showLogin(true);
       showAuthPanel("login");
     }
