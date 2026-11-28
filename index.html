@@ -58,7 +58,7 @@
     .login-brand p { color: var(--muted); margin-top: 10px; font-size: 14px; max-width: 22em; }
     .login-form { margin-top: 40px; display: flex; flex-direction: column; gap: 12px; max-width: 420px; }
     label.field { display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: var(--muted); }
-    input[type="email"], input[type="text"], input[type="date"], input[type="number"], select, textarea {
+    input[type="email"], input[type="text"], input[type="date"], input[type="number"], input[type="password"], select, textarea {
       background: var(--paper); border: 1px solid var(--line); border-radius: 10px;
       padding: 12px 14px; outline: none; width: 100%;
     }
@@ -75,6 +75,20 @@
     .login-or { display: flex; align-items: center; gap: 12px; color: var(--muted); font-size: 12px; margin: 4px 0; }
     .login-or::before, .login-or::after { content: ""; flex: 1; height: 1px; background: var(--line); }
     .login-note { margin-top: auto; padding-top: 36px; font-size: 12px; color: var(--muted); max-width: 36em; }
+    .text-link {
+      background: none; border: 0; padding: 4px 0;
+      color: var(--ink); font-size: 13px; text-decoration: underline;
+      text-underline-offset: 3px; align-self: flex-start; width: fit-content;
+    }
+    .panel-title { font-size: 16px; font-weight: 600; color: var(--ink); margin: 0; }
+    .panel-lead { font-size: 13px; color: var(--muted); margin: 0; }
+    .auth-msg { font-size: 13px; margin: 0; }
+    .auth-msg.err { color: var(--red); }
+    .auth-msg.ok { color: #1f6b3a; }
+    @media (max-width: 420px) {
+      .login-brand { margin-top: 36px; }
+      .login-brand h1 { font-size: 28px; }
+    }
     .toast {
       position: fixed; left: 50%; bottom: calc(24px + var(--safe-b)); transform: translateX(-50%);
       background: var(--ink); color: var(--paper); padding: 10px 16px; border-radius: 999px;
@@ -237,13 +251,41 @@
       <h1>销售看板</h1>
       <p>请用已加入白名单的工作邮箱登录。登录后只能查看，不能在网页上改数据。写入由 CEO 通过 Sales Bot 完成。</p>
     </div>
-    <form class="login-form" id="login-form" autocomplete="off">
+    <form class="login-form" id="login-form">
       <label class="field">工作邮箱
-        <input type="email" id="login-email" placeholder="name@example.com" required />
+        <input type="email" id="login-email" name="email" placeholder="name@example.com" required autocomplete="username" />
       </label>
-      <button class="btn block" type="submit">发送登录链接</button>
-          </form>
-    <p class="login-note">使用 Magic Link 登录，公开注册已关闭。只有白名单邮箱能看到数据。白名单目前是占位 staff@example.com，待 CEO 提供真实邮箱后再替换。本页只含项目 URL 与匿名/可发布密钥。金额格式 RM 1,234.00，时区 Asia/Kuala_Lumpur。网页不提供导出；CEO 通过 Sales Bot 或每周备份取得 CSV。</p>
+      <label class="field">密码
+        <input type="password" id="login-password" name="password" required autocomplete="current-password" />
+      </label>
+      <p class="auth-msg hidden" id="login-msg" role="alert"></p>
+      <button class="btn block" type="submit">登录</button>
+      <button class="text-link" type="button" id="btn-forgot">设置 / 忘记密码</button>
+    </form>
+    <form class="login-form hidden" id="forgot-form">
+      <p class="panel-title">设置 / 忘记密码</p>
+      <p class="panel-lead">输入工作邮箱，我们会发送设置密码的邮件。公开注册已关闭，不会创建新账号。</p>
+      <label class="field">工作邮箱
+        <input type="email" id="forgot-email" name="email" placeholder="name@example.com" required autocomplete="username" />
+      </label>
+      <p class="auth-msg hidden" id="forgot-msg" role="alert"></p>
+      <button class="btn block" type="submit">发送设置密码邮件</button>
+      <button class="text-link" type="button" id="btn-back-login">返回登录</button>
+    </form>
+    <form class="login-form hidden" id="setpw-form">
+      <p class="panel-title">设置新密码</p>
+      <p class="panel-lead">请设置新密码，至少 8 位。密码由你本人设定，本页不会保存或显示密码。</p>
+      <input type="email" id="setpw-email" name="username" autocomplete="username" class="hidden" tabindex="-1" aria-hidden="true" />
+      <label class="field">新密码
+        <input type="password" id="setpw-password" name="new-password" required autocomplete="new-password" minlength="8" />
+      </label>
+      <label class="field">确认新密码
+        <input type="password" id="setpw-confirm" name="new-password-confirm" required autocomplete="new-password" minlength="8" />
+      </label>
+      <p class="auth-msg hidden" id="setpw-msg" role="alert"></p>
+      <button class="btn block" type="submit">保存新密码</button>
+    </form>
+    <p class="login-note">使用工作邮箱和密码登录，公开注册已关闭。只有白名单邮箱能看到数据。若尚未设置密码，请先点击「设置 / 忘记密码」。本页只含项目 URL 与匿名/可发布密钥。金额格式 RM 1,234.00，时区 Asia/Kuala_Lumpur。网页不提供导出；CEO 通过 Sales Bot 或每周备份取得 CSV。</p>
   </section>
 
   <section id="view-app" class="hidden">
@@ -346,7 +388,23 @@ import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js
 const TODAY = new Date(new Date().toLocaleString("en-US", { timeZone: "Asia/Kuala_Lumpur" })).toISOString().slice(0, 10);
 const cfg = window.MB_SALES || {};
 const configured = Boolean(cfg.supabaseUrl && cfg.supabaseAnonKey && !String(cfg.supabaseUrl).includes("YOUR_PROJECT_REF") && !String(cfg.supabaseAnonKey).includes("YOUR_PUBLISHABLE"));
-const siteUrl = (cfg.siteUrl || (window.location.origin + window.location.pathname)).replace(/\/+$/, "") + "/";
+const SITE_REDIRECT = "https://alvin5671.github.io/mbranding-sales-dashboard/";
+const initialAuthParams = (() => {
+  const hash = new URLSearchParams((window.location.hash || "").replace(/^#/, ""));
+  const query = new URLSearchParams(window.location.search || "");
+  return {
+    type: String(hash.get("type") || query.get("type") || "").toLowerCase(),
+    hasCode: Boolean(query.get("code") || hash.get("code")),
+    hasAccessToken: Boolean(hash.get("access_token"))
+  };
+})();
+function isPasswordSetupArrival() {
+  const t = initialAuthParams.type;
+  if (t === "invite" || t === "recovery" || t === "signup" || t === "magiclink" || t === "email") return true;
+  if (initialAuthParams.hasCode) return true;
+  return false;
+}
+let recovering = isPasswordSetupArrival();
 const supabase = configured
   ? createClient(cfg.supabaseUrl, cfg.supabaseAnonKey, {
       db: { schema: "sales" },
@@ -627,6 +685,68 @@ function showLogin(on) {
   closeModal();
 }
 
+function setAuthMsg(id, text, kind) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.textContent = text || "";
+  el.classList.toggle("hidden", !text);
+  el.classList.toggle("err", kind === "err");
+  el.classList.toggle("ok", kind === "ok");
+}
+
+function showAuthPanel(name) {
+  document.getElementById("login-form").classList.toggle("hidden", name !== "login");
+  document.getElementById("forgot-form").classList.toggle("hidden", name !== "forgot");
+  document.getElementById("setpw-form").classList.toggle("hidden", name !== "setpw");
+  if (name === "login") setAuthMsg("login-msg", "");
+  if (name === "forgot") setAuthMsg("forgot-msg", "");
+  if (name === "setpw") {
+    setAuthMsg("setpw-msg", "");
+    fillSetpwUsername();
+  }
+}
+
+function fillSetpwUsername() {
+  const el = document.getElementById("setpw-email");
+  if (!el) return;
+  const fromLogin = (document.getElementById("login-email")?.value || document.getElementById("forgot-email")?.value || "").trim();
+  if (fromLogin && !el.value) el.value = fromLogin;
+  if (!supabase) return;
+  supabase.auth.getSession().then(({ data }) => {
+    const email = data?.session?.user?.email;
+    if (email) el.value = email;
+  }).catch(() => {});
+}
+
+function clearAuthHash() {
+  const path = window.location.pathname + (window.location.search || "");
+  window.history.replaceState({}, document.title, path || "/");
+}
+
+function authErrorText(error) {
+  const lower = String(error?.message || error?.error_description || "").toLowerCase();
+  const status = error?.status;
+  if (status === 429 || lower.includes("rate limit") || lower.includes("over_email_send_rate_limit") || lower.includes("for security purposes") || lower.includes("too many requests") || lower.includes("email rate limit")) {
+    return "操作过于频繁，请稍后再试。";
+  }
+  if (lower.includes("invalid login credentials") || lower.includes("invalid_credentials") || lower.includes("invalid email or password")) {
+    return "邮箱或密码不正确。若尚未设置密码，请先点击「设置 / 忘记密码」。";
+  }
+  if (lower.includes("email not confirmed") || lower.includes("not confirmed")) {
+    return "此邮箱尚未确认。请先打开邀请或重置邮件中的链接，再设置密码。";
+  }
+  if (lower.includes("same password") || lower.includes("should be different")) {
+    return "新密码不能与当前密码相同，请换一个。";
+  }
+  if (lower.includes("password should be") || lower.includes("weak password") || lower.includes("at least")) {
+    return "密码不符合要求，请使用至少 8 位的密码。";
+  }
+  if (lower.includes("user not found") || lower.includes("unable to validate email")) {
+    return "无法处理此邮箱。请确认邮箱已在系统中，或先打开邀请邮件中的链接。";
+  }
+  return "操作失败，请稍后重试。";
+}
+
 function closeModal() {
   document.getElementById("overlay").classList.add("hidden");
   document.getElementById("modal").innerHTML = "";
@@ -641,22 +761,85 @@ function inferStatus(amount, paid) {
 
 document.getElementById("login-form").addEventListener("submit", async (e) => {
   e.preventDefault();
-  if (!supabase) { toast("尚未配置项目地址与匿名密钥（见 config.js）"); return; }
+  if (!supabase) { setAuthMsg("login-msg", "尚未配置项目地址与匿名密钥（见 config.js）", "err"); return; }
   const email = document.getElementById("login-email").value.trim().toLowerCase();
+  const password = document.getElementById("login-password").value;
+  if (!email || !password) {
+    setAuthMsg("login-msg", "请输入邮箱和密码。", "err");
+    return;
+  }
+  const btn = document.querySelector("#login-form button[type=submit]");
+  if (btn) btn.disabled = true;
+  setAuthMsg("login-msg", "");
+  const { error } = await supabase.auth.signInWithPassword({ email, password });
+  if (btn) btn.disabled = false;
+  if (error) setAuthMsg("login-msg", authErrorText(error), "err");
+});
+document.getElementById("btn-forgot").addEventListener("click", () => {
+  const email = document.getElementById("login-email").value.trim();
+  if (email) document.getElementById("forgot-email").value = email;
+  showAuthPanel("forgot");
+});
+document.getElementById("btn-back-login").addEventListener("click", () => {
+  const email = document.getElementById("forgot-email").value.trim();
+  if (email) document.getElementById("login-email").value = email;
+  showAuthPanel("login");
+});
+document.getElementById("forgot-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  if (!supabase) { setAuthMsg("forgot-msg", "尚未配置项目地址与匿名密钥（见 config.js）", "err"); return; }
+  const email = document.getElementById("forgot-email").value.trim().toLowerCase();
   if (!email) return;
-  const { error } = await supabase.auth.signInWithOtp({
-    email,
-    options: {
-      shouldCreateUser: false,
-      emailRedirectTo: siteUrl,
-    },
+  const btn = document.querySelector("#forgot-form button[type=submit]");
+  if (btn) btn.disabled = true;
+  setAuthMsg("forgot-msg", "");
+  const { error } = await supabase.auth.resetPasswordForEmail(email, {
+    redirectTo: SITE_REDIRECT
   });
-  toast(error ? "发送失败。请确认此邮箱已在 Authentication > Users 中，且公开注册已关闭。" : "登录链接已发送，请查收邮箱");
+  if (btn) btn.disabled = false;
+  if (error) setAuthMsg("forgot-msg", authErrorText(error), "err");
+  else setAuthMsg("forgot-msg", "设置密码邮件已发送，请查收邮箱并打开链接。若未收到，请检查垃圾箱，或稍后再试。", "ok");
+});
+document.getElementById("setpw-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  if (!supabase) { setAuthMsg("setpw-msg", "尚未配置项目地址与匿名密钥（见 config.js）", "err"); return; }
+  const password = document.getElementById("setpw-password").value;
+  const confirm = document.getElementById("setpw-confirm").value;
+  if (password.length < 8) {
+    setAuthMsg("setpw-msg", "密码至少需要 8 位。", "err");
+    return;
+  }
+  if (password !== confirm) {
+    setAuthMsg("setpw-msg", "两次输入的密码不一致，请重新输入。", "err");
+    return;
+  }
+  const btn = document.querySelector("#setpw-form button[type=submit]");
+  if (btn) btn.disabled = true;
+  setAuthMsg("setpw-msg", "");
+  const { error } = await supabase.auth.updateUser({ password });
+  document.getElementById("setpw-password").value = "";
+  document.getElementById("setpw-confirm").value = "";
+  if (btn) btn.disabled = false;
+  if (error) {
+    setAuthMsg("setpw-msg", authErrorText(error), "err");
+    return;
+  }
+  recovering = false;
+  clearAuthHash();
+  setAuthMsg("setpw-msg", "密码已设置。以后请使用邮箱和密码登录。", "ok");
+  const { data: { session } } = await supabase.auth.getSession();
+  if (session) setTimeout(() => enterApp(session), 800);
+  else {
+    showLogin(true);
+    showAuthPanel("login");
+  }
 });
 document.getElementById("btn-logout").addEventListener("click", async () => {
+  recovering = false;
   if (supabase) await supabase.auth.signOut();
   records = [];
   showLogin(true);
+  showAuthPanel("login");
 });
 document.getElementById("overlay").addEventListener("click", (e) => {
   if (e.target.id === "overlay") closeModal();
@@ -713,20 +896,44 @@ async function boot() {
   document.getElementById("f-to").value = TODAY;
   if (!configured) {
     showLogin(true);
+    showAuthPanel("login");
     toast("请先复制 config.example.js 为 config.js 并填入项目 URL 与匿名密钥");
     return;
   }
-  const { data: { session } } = await supabase.auth.getSession();
-  if (session) await enterApp(session);
-  else showLogin(true);
   supabase.auth.onAuthStateChange(async (event, session) => {
-    if (event === "SIGNED_IN" && session) await enterApp(session);
+    if (event === "PASSWORD_RECOVERY") {
+      recovering = true;
+      showLogin(true);
+      showAuthPanel("setpw");
+      return;
+    }
+    if (event === "SIGNED_IN" && session) {
+      if (recovering || isPasswordSetupArrival()) {
+        recovering = true;
+        showLogin(true);
+        showAuthPanel("setpw");
+        return;
+      }
+      await enterApp(session);
+    }
     if (event === "SIGNED_OUT") {
+      recovering = false;
       setWhoami(null);
       records = [];
       showLogin(true);
+      showAuthPanel("login");
     }
   });
+  const { data: { session } } = await supabase.auth.getSession();
+  if (recovering) {
+    showLogin(true);
+    showAuthPanel("setpw");
+  } else if (session) {
+    await enterApp(session);
+  } else {
+    showLogin(true);
+    showAuthPanel("login");
+  }
 }
 boot();
 </script>
