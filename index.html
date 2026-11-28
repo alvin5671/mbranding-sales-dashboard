@@ -354,7 +354,7 @@
       <p id="empty-allowlist" class="empty-allowlist hidden">此邮箱不在登录白名单中，看不到销售记录。请联系管理员把邮箱写入 sales.allowed_users（当前占位为 staff@example.com，待 CEO 提供真实邮箱）。</p>
       <section class="kpis" id="kpis"></section>
       <section class="section" id="splits">
-        <div class="section-title">分成汇总<em>按已收金额计算 · 负责人 20%，剩余 80% 中公司 30%、制作 70%</em></div>
+        <div class="section-title">分成汇总<em>按已收金额计算 · 销售 20%，剩余 80% 中公司 30%、制作 70%</em></div>
         <div class="kpis splits" id="split-kpis"></div>
       </section>
 
@@ -391,7 +391,7 @@
                 <th>日期</th><th>客户</th><th>类别</th><th>项目</th>
                 <th>金额</th><th>已收</th><th>未收</th>
                 <th>提成</th><th>公司</th><th>制作</th>
-                <th>状态</th><th>负责人</th><th>记录人</th>
+                <th>状态</th><th>销售</th><th>记录人</th>
               </tr>
             </thead>
             <tbody id="rec-table"></tbody>
@@ -410,7 +410,7 @@
           <label class="field">日期
             <input type="date" id="c-date" name="sale_date" required />
           </label>
-          <label class="field">负责人
+          <label class="field">销售
             <select id="c-owner" name="owner_name" required>
               <option value="">请选择</option>
               <option>Elvin｜陈奇嵩</option>
@@ -761,7 +761,7 @@ function renderRecords(rows) {
         <span>${r.sale_date}</span><span>${r.category}</span><span>${r.payment_status}</span>
         <span>已收 ${rm(r.paid_rm)}</span><span>未收 ${rm(r.unpaid_rm)}</span>
         <span>提成 ${rm(r.commission_rm)}</span><span>公司 ${rm(r.company_rm)}</span><span>制作 ${rm(r.production_rm)}</span>
-        <span>负责人 ${esc(r.owner_name)}</span>
+        <span>销售 ${esc(r.owner_name)}</span>
         <span>记录人 ${esc(r.recorded_by)}</span>
       </div>
       <div class="item-meta">${esc(r.project_content)}</div>
@@ -1021,7 +1021,7 @@ document.getElementById("create-form").addEventListener("submit", async (e) => {
   if (!Number.isFinite(paid) || paid < 0) { setAuthMsg("create-msg", "已收金额无效。", "err"); return; }
   if (paid > amount) { setAuthMsg("create-msg", "已收金额不能大于金额。", "err"); return; }
   const owner = document.getElementById("c-owner").value;
-  if (!OWNERS.includes(owner)) { setAuthMsg("create-msg", "请选择四位负责人之一。", "err"); return; }
+  if (!OWNERS.includes(owner)) { setAuthMsg("create-msg", "请选择四位销售之一。", "err"); return; }
   const payload = {
     action: "create",
     sale_date: document.getElementById("c-date").value,
